@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GearUp Moto - Select Location</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brandOrange: '#FF6600',
+                        brandDark: '#121212',
+                        brandGrey: '#1E1E1E',
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #121212; color: #ffffff; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start p-4 sm:p-6">
+<body class="min-h-screen flex flex-col items-center justify-start p-4 sm:p-6" onload="initAutoLocation()">
+
+    <div class="w-full max-w-xl bg-brandGrey border border-gray-800 rounded-3xl p-6 shadow-2xl space-y-5">
+
+        <!-- Header -->
+        <div class="flex items-center justify-between flex-wrap gap-3">
+            <div>
+                <h1 class="text-xl font-extrabold text-white flex items-center space-x-2">
+                    <span>📍</span>
+                    <span>Use My Current Location</span>
+                </h1>
+                <p class="text-xs text-gray-400">Allow GPS or Location permission to pin your exact doorstep.</p>
+                <p class="text-xs text-gray-400">Detecting your location automatically...</p>
+            </div>
+            <button onclick="detectMyGPS()" class="bg-brandOrange hover:bg-orange-600 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center space-x-1.5">
+                <span>📍</span>
+                <span>Detect My GPS</span>
+                <span>🔄</span>
+                <span>Re-detect GPS</span>
+            </button>
+        </div>
+
+        <!-- Status Notification -->
+        <div id="statusAlert" class="hidden bg-orange-950/40 border border-brandOrange/30 text-orange-200 text-xs p-3 rounded-xl font-medium">
+            ℹ️ Tap anywhere on the Google Map below or drag the map to your exact location in North Vizag.
+        <div id="statusAlert" class="bg-orange-950/40 border border-brandOrange/30 text-orange-200 text-xs p-3 rounded-xl font-medium">
+            🔍 Requesting your GPS location permission... Please tap <strong>Allow</strong> on your browser prompt.
+        </div>
+
+        <!-- Google Maps iframe / Interactive View -->
+        <div class="w-full h-80 rounded-2xl overflow-hidden border border-gray-700 shadow-inner relative">
+            <iframe 
+                id="googleMapFrame"
+                width="100%" 
+                height="100%" 
+                frameborder="0" 
+                scrolling="no" 
+                marginheight="0" 
+                marginwidth="0" 
+                src="https://maps.google.com/maps?q=Madhurawada,Visakhapatnam&t=&z=15&ie=UTF8&iwloc=&output=embed">
+            ></iframe>
+            </iframe>
+        </div>
+
+        <p class="text-xs text-gray-400 text-center">
+            💡 Tip: You can also open Google Maps, copy your pinned location link, and paste it below if needed.
+        </p>
+
+        <!-- Address & Output Box -->
+        <div class="space-y-2">
+            <label class="block text-xs font-bold text-gray-300">Detected Address &amp; Google Maps Link:</label>
+            <textarea id="resultOutput" rows="4" readonly class="w-full bg-brandDark border border-gray-700 rounded-xl p-3 text-xs text-gray-200 focus:outline-none focus:border-brandOrange select-all font-mono">Address: Madhurawada, Visakhapatnam, Andhra Pradesh, India
+Coordinates: 17.81364, 83.36057
+Google Maps Link: https://www.google.com/maps?q=17.81364,83.36057</textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="grid grid-cols-2 gap-3 pt-2">
+            <button onclick="sendBackToBookingForm()" class="bg-green-600 hover:bg-green-700 text-white font-extrabold py-3.5 rounded-xl shadow-lg transition text-center text-sm flex items-center justify-center space-x-2">
+                <span>✅</span>
+                <span>Confirm</span>
+            </button>
+            <button onclick="copyToClipboard()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 font-bold py-3.5 rounded-xl border border-gray-700 transition text-center text-sm flex items-center justify-center space-x-2">
+                <span>📋</span>
+                <span>Copy</span>
+                <span>Copy Manually</span>
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        let currentLat = 17.81364;
+        let currentLng = 83.36057;
+        let currentAddressText = "Madhurawada, Visakhapatnam, Andhra Pradesh, India";
+
+        function updateOutput(lat, lng, address) {
+            currentLat = lat;
+            currentLng = lng;
+            currentAddressText = address;
+            const mapsLink = `https://www.google.com/maps?q=${lat},${lng}`;
+
+            const textContent = `Address: ${address}\nCoordinates: ${lat.toFixed(5)}, ${lng.toFixed(5)}\nGoogle Maps Link: ${mapsLink}`;
+            document.getElementById('resultOutput').value = textContent;
+
+            // Update embedded map view
+            const mapFrame = document.getElementById('googleMapFrame');
+            if (mapFrame) {
+                mapFrame.src = `https://maps.google.com/maps?q=${lat},${lng}&t=&z=17&ie=UTF8&iwloc=&output=embed`;
+            }
+        }
+
+        // Automatically trigger GPS lookup the moment the page loads
+        function initAutoLocation() {
+            detectMyGPS();
+        }
+
+        function detectMyGPS() {
+            const alertBox = document.getElementById('statusAlert');
+            alertBox.classList.remove('hidden');
+            alertBox.innerText = "🔍 Requesting GPS location permission...";
+            alertBox.className = "bg-orange-950/40 border border-brandOrange/30 text-orange-200 text-xs p-3 rounded-xl font-medium";
+            alertBox.innerText = "🔍 Requesting your GPS location permission...";
+
+            if (!navigator.geolocation) {
+                alertBox.className = "bg-red-950/40 border border-red-600/30 text-red-200 text-xs p-3 rounded-xl font-medium";
+                alertBox.innerText = "⚠️ Geolocation is not supported by your browser.";
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    alertBox.classList.add('hidden');
+
+                    // Reverse geocode via Nominatim for readable address
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            const addr = data.display_name || `Lat ${lat}, Lng ${lng}`;
+                            updateOutput(lat, lng, addr);
+                        })
+                        .catch(() => {
+                            updateOutput(lat, lng, `GPS Location: ${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+                        });
+                },
+                function(error) {
+                    alertBox.classList.remove('hidden');
+                    alertBox.innerText = "⚠️ Location access denied or unavailable. Please use the Google Map or search box.";
+                    alertBox.className = "bg-red-950/40 border border-red-600/30 text-red-200 text-xs p-3 rounded-xl font-medium";
+                    alertBox.innerText = "⚠️ Location permission denied or unavailable. You can still pan the map or click Re-detect GPS.";
+                },
+                { timeout: 10000, enableHighAccuracy: true }
+            );
+        }
+
+        function sendBackToBookingForm() {
+            const finalData = document.getElementById('resultOutput').value;
+
+            if (window.opener) {
+                window.opener.postMessage({ type: 'GEARUP_LOCATION_SELECTED', address: finalData }, '*');
+                window.close();
+            } else {
+                alert("Location copied! You can now paste it into your booking form.");
+                navigator.clipboard.writeText(finalData);
+            }
+        }
+
+        function copyToClipboard() {
+            const textarea = document.getElementById('resultOutput');
+            textarea.select();
+            document.execCommand('copy');
+            alert("Location copied to clipboard!");
+        }
+    </script>
+</body>
+</html>
